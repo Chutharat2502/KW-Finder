@@ -1,0 +1,485 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AI KW Screen</title>
+  <style>
+    :root {
+      --blue: #2563eb; --blue-bg: #eff6ff; --blue-dark: #1d4ed8;
+      --green: #16a34a; --green-bg: #f0fdf4; --green-border: #bbf7d0;
+      --yellow: #ca8a04; --yellow-bg: #fefce8; --yellow-border: #fde68a;
+      --red: #dc2626; --red-bg: #fef2f2; --red-border: #fecaca;
+      --purple: #9333ea; --purple-bg: #f5f3ff;
+      --gray: #6b7280; --gray-light: #f3f4f6; --gray-border: #e5e7eb;
+      --text: #111827; --text-soft: #374151;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #f1f5f9; color: var(--text); min-height: 100vh; }
+
+    /* Header */
+    .header {
+      background: #0f172a;
+      padding: 12px 24px;
+      display: flex; align-items: center; gap: 12px;
+      position: sticky; top: 0; z-index: 50;
+    }
+    .logo { background: var(--blue); color: white; font-weight: 800; font-size: 12px; padding: 5px 10px; border-radius: 7px; letter-spacing: 0.03em; }
+    .header-title { color: white; font-weight: 700; font-size: 15px; }
+    .header-sub { color: #64748b; font-size: 12px; }
+    .ai-badge { background: linear-gradient(135deg,#7c3aed,#2563eb); color: white; font-size: 10px; font-weight: 700; padding: 3px 9px; border-radius: 20px; letter-spacing: 0.05em; }
+
+    /* Nav back */
+    .back-link { color: #64748b; font-size: 12px; text-decoration: none; margin-left: auto; display: flex; align-items: center; gap: 4px; }
+    .back-link:hover { color: white; }
+
+    /* Main */
+    .container { max-width: 1000px; margin: 0 auto; padding: 24px; }
+
+    /* Setup card */
+    .setup-card {
+      background: white; border: 1px solid var(--gray-border);
+      border-radius: 14px; padding: 24px; margin-bottom: 20px;
+    }
+    .setup-title { font-size: 14px; font-weight: 700; margin-bottom: 16px; display: flex; align-items: center; gap: 8px; }
+    .setup-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 16px; }
+    .field label { font-size: 10px; font-weight: 700; letter-spacing: 0.08em; color: var(--gray); display: block; margin-bottom: 6px; }
+    .field input, .field select, .field textarea {
+      width: 100%; padding: 9px 12px;
+      border: 1.5px solid var(--gray-border); border-radius: 8px;
+      font-size: 13px; outline: none; color: var(--text);
+      font-family: inherit;
+    }
+    .field input:focus, .field select:focus, .field textarea:focus { border-color: var(--blue); }
+    .field textarea { height: 80px; resize: vertical; }
+
+    .sheet-row { display: flex; gap: 10px; align-items: flex-end; margin-bottom: 16px; }
+    .sheet-row .field { flex: 1; }
+    .btn-load { background: var(--gray-light); color: var(--text-soft); border: 1.5px solid var(--gray-border); padding: 9px 16px; border-radius: 8px; font-size: 13px; font-weight: 600; cursor: pointer; white-space: nowrap; }
+    .btn-load:hover { border-color: var(--blue); color: var(--blue); }
+    .btn-load.loaded { border-color: var(--green); color: var(--green); background: var(--green-bg); }
+
+    .kw-preview { background: var(--gray-light); border-radius: 8px; padding: 10px 14px; font-size: 12px; color: var(--gray); margin-bottom: 16px; display: none; }
+    .kw-preview.show { display: block; }
+
+    /* Context area */
+    .context-row { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; margin-bottom: 16px; }
+
+    /* Run button */
+    .btn-run {
+      width: 100%;
+      background: linear-gradient(135deg, #7c3aed, #2563eb);
+      color: white; border: none;
+      padding: 14px 24px; border-radius: 10px;
+      font-size: 14px; font-weight: 700;
+      cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px;
+      transition: opacity 0.2s;
+    }
+    .btn-run:hover { opacity: 0.9; }
+    .btn-run:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    /* Results */
+    .results-section { display: none; }
+    .results-section.show { display: block; }
+
+    .results-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+    .results-title { font-size: 16px; font-weight: 800; display: flex; align-items: center; gap: 10px; }
+    .results-meta { font-size: 12px; color: var(--gray); }
+
+    /* Priority sections */
+    .priority-section { margin-bottom: 20px; }
+    .priority-header {
+      display: flex; align-items: center; gap: 10px;
+      padding: 12px 16px; border-radius: 10px 10px 0 0;
+      border: 1px solid; border-bottom: none;
+      font-weight: 700; font-size: 13px;
+    }
+    .priority-header.high { background: var(--red-bg); border-color: var(--red-border); color: var(--red); }
+    .priority-header.mid { background: var(--yellow-bg); border-color: var(--yellow-border); color: var(--yellow); }
+    .priority-header.low { background: var(--green-bg); border-color: var(--green-border); color: var(--green); }
+    .priority-count { font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 20px; background: white; }
+
+    /* KW Cards */
+    .kw-cards { border: 1px solid var(--gray-border); border-radius: 0 0 10px 10px; overflow: hidden; background: white; }
+    .kw-card {
+      padding: 14px 18px;
+      border-bottom: 1px solid var(--gray-border);
+      display: grid; grid-template-columns: 1fr auto;
+      gap: 12px; align-items: start;
+    }
+    .kw-card:last-child { border-bottom: none; }
+    .kw-card:hover { background: #fafafa; }
+    .kw-name { font-weight: 700; font-size: 14px; margin-bottom: 4px; }
+    .kw-reason { font-size: 12px; color: var(--text-soft); line-height: 1.6; }
+    .kw-reason strong { color: var(--text); }
+    .kw-metrics { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+    .metric-pill { font-size: 11px; padding: 3px 9px; border-radius: 6px; background: var(--gray-light); color: var(--text-soft); font-weight: 500; }
+    .metric-pill.vol { background: #dbeafe; color: #1d4ed8; }
+    .metric-pill.kd { background: #f0fdf4; color: #16a34a; }
+    .metric-pill.tp { background: #f5f3ff; color: #7c3aed; }
+    .kw-right { text-align: right; min-width: 90px; }
+    .score-circle {
+      width: 48px; height: 48px; border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 15px; font-weight: 800; margin: 0 auto 4px;
+      border: 2px solid;
+    }
+    .score-circle.high { border-color: var(--red); color: var(--red); background: var(--red-bg); }
+    .score-circle.mid { border-color: var(--yellow); color: var(--yellow); background: var(--yellow-bg); }
+    .score-circle.low { border-color: var(--green); color: var(--green); background: var(--green-bg); }
+    .score-label { font-size: 10px; color: var(--gray); font-weight: 600; }
+
+    /* Pillar tag */
+    .tag-pillar { font-size: 10px; padding: 2px 7px; border-radius: 4px; background: #ede9fe; color: #6d28d9; font-weight: 600; display: inline-block; margin-bottom: 4px; }
+
+    /* Summary box */
+    .summary-box {
+      background: linear-gradient(135deg, #0f172a, #1e293b);
+      color: white; border-radius: 12px; padding: 20px 24px;
+      margin-bottom: 20px; line-height: 1.8; font-size: 13px;
+    }
+    .summary-box h3 { font-size: 14px; font-weight: 700; margin-bottom: 10px; color: #e2e8f0; display: flex; align-items: center; gap: 8px; }
+    .summary-box p { color: #94a3b8; }
+    .summary-box strong { color: white; }
+
+    /* Loading */
+    .loading-overlay {
+      display: none; position: fixed; inset: 0;
+      background: rgba(15,23,42,0.7); z-index: 200;
+      align-items: center; justify-content: center; flex-direction: column; gap: 16px;
+    }
+    .loading-overlay.show { display: flex; }
+    .spinner { width: 40px; height: 40px; border: 3px solid rgba(255,255,255,0.2); border-top-color: white; border-radius: 50%; animation: spin 0.8s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .loading-text { color: white; font-size: 14px; font-weight: 600; }
+    .loading-sub { color: #94a3b8; font-size: 12px; }
+
+    /* Empty priority */
+    .empty-priority { padding: 20px; text-align: center; color: var(--gray); font-size: 13px; }
+
+    /* Media selector */
+    .media-selector { display: flex; gap: 8px; margin-bottom: 16px; }
+    .media-btn { font-size: 12px; padding: 6px 14px; border-radius: 20px; border: 1.5px solid var(--gray-border); background: white; cursor: pointer; font-weight: 600; color: var(--gray); }
+    .media-btn.active { background: var(--blue); color: white; border-color: var(--blue); }
+  </style>
+</head>
+<body>
+
+<!-- Header -->
+<div class="header">
+  <div class="logo">📊</div>
+  <div>
+    <div class="header-title">AI KW Screen</div>
+    <div class="header-sub">วิเคราะห์ KW ที่ควรทำเดือนนี้</div>
+  </div>
+  <span class="ai-badge">✨ AI POWERED</span>
+  <a class="back-link" href="index.html">← กลับ KW Finder</a>
+</div>
+
+<!-- Loading -->
+<div class="loading-overlay" id="loadingOverlay">
+  <div class="spinner"></div>
+  <div class="loading-text">AI กำลังวิเคราะห์ KW...</div>
+  <div class="loading-sub" id="loadingSub">กำลังประมวลผล โปรดรอสักครู่</div>
+</div>
+
+<!-- Main -->
+<div class="container">
+
+  <!-- Setup -->
+  <div class="setup-card">
+    <div class="setup-title">⚙️ ตั้งค่าการวิเคราะห์</div>
+
+    <!-- Sheet URL -->
+    <div class="sheet-row">
+      <div class="field">
+        <label>GOOGLE SHEETS URL (KW Brief)</label>
+        <input type="text" id="sheetUrl" placeholder="วาง URL ของ Google Sheets ที่มีข้อมูล KW">
+      </div>
+      <button class="btn-load" id="btnLoad" onclick="loadSheet()">โหลด Sheet →</button>
+    </div>
+
+    <div class="kw-preview" id="kwPreview"></div>
+
+    <!-- Context -->
+    <div class="setup-grid">
+      <div class="field">
+        <label>สื่อ / เว็บไซต์</label>
+        <select id="mediaName">
+          <option value="Gotradehere (GTH)">Gotradehere (GTH)</option>
+          <option value="Tradewithauntie (TWA)">Tradewithauntie (TWA)</option>
+          <option value="Traderbobo">Traderbobo</option>
+          <option value="อื่นๆ">อื่นๆ</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Domain Rating (DR) ปัจจุบัน</label>
+        <input type="text" id="drValue" placeholder="เช่น 28">
+      </div>
+    </div>
+    <div class="setup-grid">
+      <div class="field">
+        <label>จำนวน KW ที่อยากได้ต่อเดือน</label>
+        <input type="number" id="kwCount" value="10" min="5" max="30">
+      </div>
+      <div class="field">
+        <label>เดือนที่วิเคราะห์</label>
+        <input type="text" id="monthTarget" placeholder="เช่น กรกฎาคม 2026">
+      </div>
+    </div>
+    <div class="field" style="margin-bottom:16px">
+      <label>บริบทเพิ่มเติม (ไม่บังคับ) — เช่น Pillar ที่โฟกัส, KW ที่ทำไปแล้ว</label>
+      <textarea id="extraContext" placeholder="เช่น เดือนนี้โฟกัส Pillar โบรกเกอร์ Forex, บทความ leverage คือ ทำไปแล้ว"></textarea>
+    </div>
+
+    <button class="btn-run" id="btnRun" onclick="runAIScreen()">
+      ✨ วิเคราะห์ KW เดือนนี้ด้วย AI
+    </button>
+  </div>
+
+  <!-- Results -->
+  <div class="results-section" id="resultsSection">
+
+    <!-- Summary -->
+    <div class="summary-box" id="summaryBox"></div>
+
+    <!-- High Priority -->
+    <div class="priority-section" id="section-high">
+      <div class="priority-header high">
+        🔴 Priority สูง — ทำได้เลยเดือนนี้
+        <span class="priority-count" id="count-high">0 KW</span>
+      </div>
+      <div class="kw-cards" id="cards-high"></div>
+    </div>
+
+    <!-- Mid Priority -->
+    <div class="priority-section" id="section-mid">
+      <div class="priority-header mid">
+        🟡 Priority กลาง — เตรียมทำในเดือนหน้า
+        <span class="priority-count" id="count-mid">0 KW</span>
+      </div>
+      <div class="kw-cards" id="cards-mid"></div>
+    </div>
+
+    <!-- Low Priority -->
+    <div class="priority-section" id="section-low">
+      <div class="priority-header low">
+        🟢 Priority ต่ำ — รอ DR โตก่อน
+        <span class="priority-count" id="count-low">0 KW</span>
+      </div>
+      <div class="kw-cards" id="cards-low"></div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+  let loadedKWs = [];
+
+  // ─── Load Sheet via JSONP ───
+  function loadSheet() {
+    const url = document.getElementById('sheetUrl').value.trim();
+    const match = url.match(/\/d\/([\w-]+)/);
+    if (!match) { alert('URL ไม่ถูกต้อง'); return; }
+    const id = match[1];
+    const btn = document.getElementById('btnLoad');
+    btn.textContent = 'กำลังโหลด...';
+
+    const cb = 'cb_' + Date.now();
+    const script = document.createElement('script');
+    script.src = `https://docs.google.com/spreadsheets/d/${id}/gviz/tq?tqx=out:json&callback=${cb}`;
+    const t = setTimeout(() => { delete window[cb]; script.remove(); alert('โหลดไม่สำเร็จ'); btn.textContent = 'โหลด Sheet →'; }, 12000);
+
+    window[cb] = function(raw) {
+      clearTimeout(t); delete window[cb]; script.remove();
+      try {
+        const cols = raw.table.cols.map(c => (c.label||'').trim());
+        const rows = raw.table.rows.filter(r => r && r.c).map(r => {
+          const obj = {};
+          cols.forEach((col, i) => { const cell = r.c[i]; obj[col] = cell && cell.v != null ? String(cell.v).trim() : ''; });
+          return obj;
+        });
+
+        // กรองเฉพาะ row ที่มี keyword จริง
+        loadedKWs = rows.filter(r => {
+          const firstVal = Object.values(r)[0] || '';
+          return !isNaN(parseFloat(firstVal)) && parseFloat(firstVal) > 0;
+        });
+
+        if (!loadedKWs.length) { alert('ไม่พบข้อมูล KW ในไฟล์นี้'); return; }
+
+        btn.textContent = `✓ โหลดแล้ว (${loadedKWs.length} KW)`;
+        btn.classList.add('loaded');
+
+        const preview = document.getElementById('kwPreview');
+        preview.textContent = `โหลดสำเร็จ ${loadedKWs.length} keywords — ตัวอย่าง: ${loadedKWs.slice(0,3).map(r => r['Primary KW'] || Object.values(r)[2] || '').filter(Boolean).join(', ')}`;
+        preview.classList.add('show');
+      } catch(e) { alert('อ่านข้อมูลไม่สำเร็จ: ' + e.message); btn.textContent = 'โหลด Sheet →'; }
+    };
+    document.head.appendChild(script);
+  }
+
+  // ─── Run AI Screen ───
+  async function runAIScreen() {
+    if (!loadedKWs.length) { alert('กรุณาโหลด Sheet ก่อน'); return; }
+
+    const media = document.getElementById('mediaName').value;
+    const dr = document.getElementById('drValue').value || 'ไม่ระบุ';
+    const count = document.getElementById('kwCount').value || '10';
+    const month = document.getElementById('monthTarget').value || 'เดือนนี้';
+    const extra = document.getElementById('extraContext').value;
+
+    // สร้าง KW summary ส่งให้ AI
+    const kwSummary = loadedKWs.slice(0, 80).map(r => {
+      const kw = r['Primary KW'] || r['Primary KW '] || Object.values(r)[2] || '';
+      const pillar = r['Pillar'] || '';
+      const cluster = r['Cluster'] || '';
+      const vol = r['Vol/เดือน (Ahrefs)'] || r['Vol/เดือน'] || r['Vol'] || '—';
+      const kd = r['KD (Ahrefs)'] || r['KD'] || '—';
+      const tp = r['Traffic Potential'] || r['TP'] || '—';
+      const verdict = r['Verdict'] || r['Rating'] || '';
+      const type = r['Article Type'] || '';
+      return `${kw} | Pillar:${pillar} | Cluster:${cluster} | Vol:${vol} | KD:${kd} | TP:${tp} | Verdict:${verdict} | Type:${type}`;
+    }).join('\n');
+
+    const prompt = `คุณเป็น SEO Strategist ผู้เชี่ยวชาญด้านเนื้อหา Forex/Crypto/Investment ในไทย
+
+ข้อมูลสื่อ:
+- สื่อ: ${media}
+- Domain Rating (DR): ${dr}
+- เป้าหมายเดือน: ${month}
+- จำนวน KW ที่ต้องการ: ${count} KW
+${extra ? `- บริบทเพิ่มเติม: ${extra}` : ''}
+
+รายการ KW ทั้งหมด (format: keyword | Pillar | Cluster | Vol | KD | TP | Verdict | Type):
+${kwSummary}
+
+กรุณาวิเคราะห์และคัดเลือก KW ที่เหมาะสมที่สุดสำหรับ${month} โดยพิจารณาจาก:
+1. KD เทียบกับ DR ของเว็บ (DR=${dr}) — KD ควรต่ำกว่าหรือใกล้เคียง DR
+2. Volume และ Traffic Potential — ยิ่งสูงยิ่งดี
+3. Verdict ที่ระบุใน Sheet (🟢 = ดี, 🟡 = ยาก, 🔴 = ยากเกินไป)
+4. ความสมดุลของ Pillar — ไม่ควรทำ Pillar เดียวทั้งหมด
+
+ตอบกลับเป็น JSON เท่านั้น ไม่ต้องมีข้อความอื่น โครงสร้างดังนี้:
+{
+  "summary": "สรุปภาพรวมการวิเคราะห์ 2-3 ประโยค",
+  "strategy": "กลยุทธ์หลักที่แนะนำสำหรับเดือนนี้",
+  "high": [
+    {
+      "keyword": "ชื่อ KW",
+      "pillar": "ชื่อ Pillar",
+      "vol": "ตัวเลข Vol",
+      "kd": "ตัวเลข KD",
+      "tp": "ตัวเลข TP",
+      "score": 85,
+      "reason": "เหตุผลที่ควรทำ 1-2 ประโยค ระบุตัวเลขชัดเจน"
+    }
+  ],
+  "mid": [ ...same format... ],
+  "low": [ ...same format... ]
+}
+
+high = ทำได้เลยเดือนนี้ (รวมกันไม่เกิน ${Math.ceil(count*0.5)} KW)
+mid = เตรียมทำเดือนหน้า (รวมกันไม่เกิน ${Math.ceil(count*0.3)} KW)  
+low = รอก่อน (รวมกัน 3-5 KW พร้อมเหตุผลที่ควรรอ)`;
+
+    // Show loading
+    document.getElementById('loadingOverlay').classList.add('show');
+    document.getElementById('btnRun').disabled = true;
+
+    const msgs = [
+      'กำลังอ่านข้อมูล KW...',
+      'วิเคราะห์ KD vs DR...',
+      'คำนวณ Priority Score...',
+      'จัดเรียงผลลัพธ์...'
+    ];
+    let mi = 0;
+    const interval = setInterval(() => {
+      mi = (mi + 1) % msgs.length;
+      document.getElementById('loadingSub').textContent = msgs[mi];
+    }, 1800);
+
+    try {
+      const res = await fetch('https://api.anthropic.com/v1/messages', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          model: 'claude-sonnet-4-6',
+          max_tokens: 4000,
+          messages: [{ role: 'user', content: prompt }]
+        })
+      });
+
+      clearInterval(interval);
+      const apiData = await res.json();
+      const raw = apiData.content[0].text;
+
+      // Parse JSON
+      const clean = raw.replace(/```json|```/g, '').trim();
+      const result = JSON.parse(clean);
+      renderResults(result, month, media);
+
+    } catch(e) {
+      clearInterval(interval);
+      alert('เกิดข้อผิดพลาด: ' + e.message);
+    } finally {
+      document.getElementById('loadingOverlay').classList.remove('show');
+      document.getElementById('btnRun').disabled = false;
+    }
+  }
+
+  // ─── Render Results ───
+  function renderResults(result, month, media) {
+    document.getElementById('resultsSection').classList.add('show');
+
+    // Summary
+    document.getElementById('summaryBox').innerHTML = `
+      <h3>🤖 AI Analysis — ${media} · ${month}</h3>
+      <p>${result.summary}</p>
+      ${result.strategy ? `<p style="margin-top:8px"><strong>กลยุทธ์:</strong> ${result.strategy}</p>` : ''}
+    `;
+
+    renderCards('high', result.high || []);
+    renderCards('mid', result.mid || []);
+    renderCards('low', result.low || []);
+
+    // Scroll to results
+    document.getElementById('resultsSection').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  function renderCards(level, items) {
+    document.getElementById('count-' + level).textContent = items.length + ' KW';
+    const container = document.getElementById('cards-' + level);
+    if (!items.length) {
+      container.innerHTML = `<div class="empty-priority">ไม่มี KW ใน Priority นี้</div>`;
+      return;
+    }
+    container.innerHTML = items.map(item => `
+      <div class="kw-card">
+        <div>
+          ${item.pillar ? `<span class="tag-pillar">${item.pillar}</span>` : ''}
+          <div class="kw-name">${item.keyword}</div>
+          <div class="kw-reason">${item.reason}</div>
+          <div class="kw-metrics">
+            ${item.vol && item.vol !== '—' ? `<span class="metric-pill vol">Vol: ${item.vol}</span>` : ''}
+            ${item.kd !== undefined && item.kd !== '—' ? `<span class="metric-pill kd">KD: ${item.kd}</span>` : ''}
+            ${item.tp && item.tp !== '—' ? `<span class="metric-pill tp">TP: ${item.tp}</span>` : ''}
+          </div>
+        </div>
+        <div class="kw-right">
+          <div class="score-circle ${level}">
+            ${item.score || '—'}
+          </div>
+          <div class="score-label">AI Score</div>
+        </div>
+      </div>
+    `).join('');
+  }
+
+  // Set default month
+  const thMonths = ['มกราคม','กุมภาพันธ์','มีนาคม','เมษายน','พฤษภาคม','มิถุนายน','กรกฎาคม','สิงหาคม','กันยายน','ตุลาคม','พฤศจิกายน','ธันวาคม'];
+  const now = new Date();
+  document.getElementById('monthTarget').value = `${thMonths[now.getMonth()]} ${now.getFullYear() + 543}`;
+</script>
+</body>
+</html>

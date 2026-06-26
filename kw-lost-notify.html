@@ -1,0 +1,529 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>KW Lost Notify</title>
+  <style>
+    :root {
+      --red: #dc2626; --red-bg: #fef2f2; --red-border: #fecaca;
+      --orange: #ea580c; --orange-bg: #fff7ed;
+      --blue: #2563eb; --blue-bg: #eff6ff; --blue-dark: #1d4ed8;
+      --green: #16a34a; --green-bg: #f0fdf4;
+      --gray: #6b7280; --gray-light: #f3f4f6; --gray-border: #e5e7eb;
+      --text: #111827; --text-soft: #374151;
+      --twa: #9333ea; --twa-bg: #f5f3ff;
+      --gth: #2563eb; --gth-bg: #eff6ff;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #f1f5f9; color: var(--text); min-height: 100vh; }
+
+    /* Top Nav */
+    .topnav {
+      background: white;
+      border-bottom: 1px solid var(--gray-border);
+      padding: 0 24px;
+      display: flex;
+      align-items: center;
+      gap: 0;
+      position: sticky; top: 0; z-index: 50;
+    }
+    .nav-logo { font-weight: 800; font-size: 15px; padding: 14px 0; margin-right: 24px; display: flex; align-items: center; gap: 8px; }
+    .nav-logo .badge { background: var(--red); color: white; font-size: 10px; padding: 2px 7px; border-radius: 20px; font-weight: 700; }
+    .nav-tabs { display: flex; }
+    .nav-tab {
+      padding: 14px 20px;
+      font-size: 13px; font-weight: 600;
+      border-bottom: 3px solid transparent;
+      cursor: pointer; color: var(--gray);
+      transition: all 0.15s;
+      display: flex; align-items: center; gap: 8px;
+    }
+    .nav-tab:hover { color: var(--text); }
+    .nav-tab.active.twa { border-color: var(--twa); color: var(--twa); }
+    .nav-tab.active.gth { border-color: var(--gth); color: var(--gth); }
+    .nav-tab .count-badge {
+      font-size: 10px; font-weight: 700; padding: 2px 7px;
+      border-radius: 20px; background: var(--red-bg); color: var(--red);
+    }
+    .nav-tab.active.twa .count-badge { background: var(--twa-bg); color: var(--twa); }
+    .nav-tab.active.gth .count-badge { background: var(--gth-bg); color: var(--gth); }
+
+    .nav-right { margin-left: auto; display: flex; align-items: center; gap: 10px; padding: 10px 0; }
+    .btn-sm { font-size: 12px; padding: 6px 14px; border-radius: 8px; border: 1px solid var(--gray-border); background: white; cursor: pointer; font-weight: 500; color: var(--text-soft); white-space: nowrap; }
+    .btn-sm:hover { border-color: var(--blue); color: var(--blue); }
+    .btn-primary-sm { background: var(--blue); color: white; border-color: var(--blue); }
+    .btn-primary-sm:hover { background: var(--blue-dark); color: white; }
+
+    /* Page */
+    .page { display: none; padding: 24px; max-width: 1000px; margin: 0 auto; }
+    .page.active { display: block; }
+
+    /* Source selector */
+    .source-card {
+      background: white; border: 1px solid var(--gray-border);
+      border-radius: 12px; padding: 20px; margin-bottom: 20px;
+    }
+    .source-title { font-size: 13px; font-weight: 700; margin-bottom: 14px; display: flex; align-items: center; gap: 8px; }
+    .source-tabs { display: flex; gap: 8px; margin-bottom: 16px; }
+    .source-tab { font-size: 12px; padding: 6px 14px; border-radius: 8px; border: 1.5px solid var(--gray-border); background: white; cursor: pointer; font-weight: 600; color: var(--gray); }
+    .source-tab.active { background: var(--blue); color: white; border-color: var(--blue); }
+
+    /* Panel A — Sheet */
+    .panel { display: none; }
+    .panel.active { display: block; }
+    .input-row { display: flex; gap: 10px; align-items: flex-end; }
+    .input-group { flex: 1; }
+    .input-group label { font-size: 11px; font-weight: 700; color: var(--gray); display: block; margin-bottom: 5px; letter-spacing: 0.05em; }
+    .input-group input { width: 100%; padding: 8px 12px; border: 1.5px solid var(--gray-border); border-radius: 8px; font-size: 13px; outline: none; }
+    .input-group input:focus { border-color: var(--blue); }
+    .btn-load { background: var(--blue); color: white; border: none; padding: 9px 18px; border-radius: 8px; font-size: 13px; font-weight: 600; cursor: pointer; white-space: nowrap; }
+    .btn-load:hover { background: var(--blue-dark); }
+
+    /* Panel B — GSC */
+    .gsc-info { background: var(--blue-bg); border: 1px solid #bfdbfe; border-radius: 10px; padding: 14px 16px; font-size: 13px; line-height: 1.7; color: var(--text-soft); margin-bottom: 12px; }
+    .gsc-info strong { color: var(--blue); }
+    .gsc-steps { display: flex; flex-direction: column; gap: 8px; margin-bottom: 14px; }
+    .gsc-step { display: flex; gap: 10px; align-items: flex-start; font-size: 13px; }
+    .step-num { background: var(--blue); color: white; font-size: 11px; font-weight: 700; width: 22px; height: 22px; border-radius: 50%; display: flex; align-items: center; justify-content: center; flex-shrink: 0; margin-top: 1px; }
+
+    /* Stats row */
+    .stats-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 20px; }
+    .stat-box { background: white; border: 1px solid var(--gray-border); border-radius: 10px; padding: 16px; }
+    .stat-label { font-size: 10px; font-weight: 700; letter-spacing: 0.08em; color: var(--gray); margin-bottom: 4px; }
+    .stat-value { font-size: 24px; font-weight: 800; }
+    .stat-value.red { color: var(--red); }
+    .stat-value.orange { color: var(--orange); }
+    .stat-value.green { color: var(--green); }
+    .stat-sub { font-size: 11px; color: var(--gray); margin-top: 2px; }
+
+    /* KW Lost Table */
+    .section-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+    .section-title { font-size: 14px; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+    .filter-pills { display: flex; gap: 6px; }
+    .pill { font-size: 11px; padding: 4px 10px; border-radius: 20px; border: 1px solid var(--gray-border); background: white; cursor: pointer; color: var(--text-soft); }
+    .pill.active { background: var(--red); color: white; border-color: var(--red); }
+
+    .kw-table-wrap { background: white; border: 1px solid var(--gray-border); border-radius: 12px; overflow: hidden; }
+    .kw-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    .kw-table th { background: var(--gray-light); padding: 10px 14px; text-align: left; font-size: 10px; font-weight: 700; letter-spacing: 0.08em; color: var(--gray); border-bottom: 1px solid var(--gray-border); }
+    .kw-table td { padding: 11px 14px; border-bottom: 1px solid var(--gray-border); color: var(--text-soft); vertical-align: middle; }
+    .kw-table tr:last-child td { border-bottom: none; }
+    .kw-table tr:hover td { background: #fafafa; }
+    .kw-name { font-weight: 600; color: var(--text); }
+    .lost-badge { display: inline-flex; align-items: center; gap: 4px; background: var(--red-bg); color: var(--red); font-size: 11px; font-weight: 700; padding: 3px 9px; border-radius: 20px; }
+    .pos-before { font-size: 12px; color: var(--text-soft); background: var(--gray-light); padding: 3px 8px; border-radius: 6px; }
+    .url-cell { font-size: 11px; color: var(--blue); max-width: 200px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .date-cell { font-size: 11px; color: var(--gray); white-space: nowrap; }
+    .priority-high { color: var(--red); font-weight: 700; font-size: 11px; }
+    .priority-med { color: var(--orange); font-weight: 700; font-size: 11px; }
+
+    /* Empty */
+    .empty-table { text-align: center; padding: 40px; color: var(--gray); }
+    .empty-table .icon { font-size: 32px; margin-bottom: 8px; }
+
+    /* Instruction box */
+    .instruction { background: var(--orange-bg); border: 1px solid #fed7aa; border-radius: 10px; padding: 14px 16px; font-size: 12px; color: var(--text-soft); line-height: 1.7; margin-bottom: 14px; }
+    .instruction strong { color: var(--orange); }
+
+    /* Modal */
+    .modal-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.4); z-index: 100; align-items: center; justify-content: center; }
+    .modal-overlay.open { display: flex; }
+    .modal { background: white; border-radius: 12px; padding: 24px; width: 500px; max-width: 95vw; }
+    .modal h3 { font-size: 15px; font-weight: 700; margin-bottom: 4px; }
+    .modal p { font-size: 12px; color: var(--gray); margin-bottom: 16px; }
+    .modal textarea { width: 100%; height: 140px; padding: 10px; border: 1.5px solid var(--gray-border); border-radius: 8px; font-size: 12px; font-family: monospace; resize: vertical; outline: none; }
+    .modal textarea:focus { border-color: var(--blue); }
+    .modal-row { display: flex; gap: 8px; margin-top: 12px; }
+    .btn-cancel { background: var(--gray-light); border: none; padding: 9px 18px; border-radius: 8px; font-size: 13px; cursor: pointer; }
+    .btn-confirm { background: var(--blue); color: white; border: none; padding: 9px 18px; border-radius: 8px; font-size: 13px; font-weight: 600; cursor: pointer; }
+  </style>
+</head>
+<body>
+
+<!-- Top Nav -->
+<div class="topnav">
+  <div class="nav-logo">
+    🔔 KW Lost Notify
+    <span class="badge">LIVE</span>
+  </div>
+  <div class="nav-tabs">
+    <div class="nav-tab active twa" onclick="switchMedia('twa')">
+      🟣 Tradewithauntie
+      <span class="count-badge" id="twa-count">0</span>
+    </div>
+    <div class="nav-tab gth" onclick="switchMedia('gth')">
+      🔵 Gotradehere
+      <span class="count-badge" id="gth-count">0</span>
+    </div>
+  </div>
+  <div class="nav-right">
+    <span style="font-size:11px;color:var(--gray)" id="last-updated"></span>
+    <button class="btn-sm btn-primary-sm" onclick="openPasteModal()">📋 วางข้อมูลใหม่</button>
+  </div>
+</div>
+
+<!-- TWA Page -->
+<div class="page active" id="page-twa">
+
+  <!-- Source Selector -->
+  <div class="source-card">
+    <div class="source-title">🔗 แหล่งข้อมูล KW Lost — Tradewithauntie</div>
+    <div class="source-tabs">
+      <div class="source-tab active" onclick="switchSource('twa','a')">📊 แนวทาง A: Export จาก Ahrefs</div>
+      <div class="source-tab" onclick="switchSource('twa','b')">🔄 แนวทาง B: Google Search Console</div>
+    </div>
+
+    <!-- Panel A -->
+    <div class="panel active" id="twa-panel-a">
+      <div class="instruction">
+        <strong>วิธีใช้แนวทาง A:</strong> ไปที่ Ahrefs → Site Explorer → เว็บ TWA → <strong>Organic Keywords</strong>
+        → กรอง "Position lost" หรือ "Movements: Lost" → Export CSV → นำมาวางใน Google Sheets
+        → วาง Sheet URL ด้านล่าง
+      </div>
+      <div class="input-row">
+        <div class="input-group">
+          <label>GOOGLE SHEETS URL (TWA — Lost Keywords)</label>
+          <input type="text" id="twa-sheet-url" placeholder="https://docs.google.com/spreadsheets/d/...">
+        </div>
+        <button class="btn-load" onclick="loadSheetData('twa')">โหลด →</button>
+      </div>
+    </div>
+
+    <!-- Panel B -->
+    <div class="panel" id="twa-panel-b">
+      <div class="gsc-info">
+        <strong>แนวทาง B ใช้ Google Search Console API</strong> — ดึง keyword ที่ position ตกหาย Top 10 อัตโนมัติทุกวัน<br>
+        ข้อดี: ฟรี, อัตโนมัติ 100% | ข้อจำกัด: ได้เฉพาะข้อมูลจาก Google (ไม่ครบเท่า Ahrefs)
+      </div>
+      <div class="gsc-steps">
+        <div class="gsc-step"><div class="step-num">1</div><div>ไปที่ <a href="https://search.google.com/search-console" target="_blank" style="color:var(--blue)">Google Search Console</a> → เลือก Property ของ TWA</div></div>
+        <div class="gsc-step"><div class="step-num">2</div><div>ไปที่ <strong>Performance → Search Results</strong> → Export → Google Sheets</div></div>
+        <div class="gsc-step"><div class="step-num">3</div><div>ใน Sheet ที่ได้ → วาง URL ในช่องแนวทาง A ด้านบน (ใช้ร่วมกันได้)</div></div>
+        <div class="gsc-step"><div class="step-num">4</div><div>ทำซ้ำทุกสัปดาห์ หรือตั้ง Google Apps Script ให้รันอัตโนมัติ</div></div>
+      </div>
+      <button class="btn-sm" onclick="switchSource('twa','a')">→ ใช้แนวทาง A แทน</button>
+    </div>
+  </div>
+
+  <!-- Stats -->
+  <div class="stats-row">
+    <div class="stat-box">
+      <div class="stat-label">KW LOST ทั้งหมด</div>
+      <div class="stat-value red" id="twa-total">—</div>
+      <div class="stat-sub">หายจาก Top 10</div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-label">PRIORITY สูง</div>
+      <div class="stat-value orange" id="twa-high">—</div>
+      <div class="stat-sub">Vol ≥ 500 · ต้องแก้ด่วน</div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-label">อัปเดตล่าสุด</div>
+      <div class="stat-value green" style="font-size:16px" id="twa-updated">—</div>
+      <div class="stat-sub">วันที่โหลดข้อมูล</div>
+    </div>
+  </div>
+
+  <!-- Table -->
+  <div class="section-header">
+    <div class="section-title">🔴 KW ที่หายจาก Top 10 — TWA</div>
+    <div class="filter-pills">
+      <div class="pill active" onclick="filterPriority('twa','all',this)">ทั้งหมด</div>
+      <div class="pill" onclick="filterPriority('twa','high',this)">🔴 Priority สูง</div>
+      <div class="pill" onclick="filterPriority('twa','med',this)">🟡 Priority กลาง</div>
+    </div>
+  </div>
+  <div class="kw-table-wrap">
+    <table class="kw-table">
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>KEYWORD</th>
+          <th>POSITION ก่อน</th>
+          <th>สถานะ</th>
+          <th>VOL</th>
+          <th>URL</th>
+          <th>PRIORITY</th>
+          <th>วันที่ตรวจพบ</th>
+        </tr>
+      </thead>
+      <tbody id="twa-tbody">
+        <tr><td colspan="8"><div class="empty-table"><div class="icon">📋</div>โหลด Sheet หรือวางข้อมูลเพื่อเริ่มต้น</div></td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- GTH Page -->
+<div class="page" id="page-gth">
+
+  <div class="source-card">
+    <div class="source-title">🔗 แหล่งข้อมูล KW Lost — Gotradehere</div>
+    <div class="source-tabs">
+      <div class="source-tab active" onclick="switchSource('gth','a')">📊 แนวทาง A: Export จาก Ahrefs</div>
+      <div class="source-tab" onclick="switchSource('gth','b')">🔄 แนวทาง B: Google Search Console</div>
+    </div>
+    <div class="panel active" id="gth-panel-a">
+      <div class="instruction">
+        <strong>วิธีใช้แนวทาง A:</strong> ไปที่ Ahrefs → Site Explorer → เว็บ GTH → <strong>Organic Keywords</strong>
+        → กรอง "Position lost" หรือ "Movements: Lost" → Export CSV → นำมาวางใน Google Sheets
+        → วาง Sheet URL ด้านล่าง
+      </div>
+      <div class="input-row">
+        <div class="input-group">
+          <label>GOOGLE SHEETS URL (GTH — Lost Keywords)</label>
+          <input type="text" id="gth-sheet-url" placeholder="https://docs.google.com/spreadsheets/d/...">
+        </div>
+        <button class="btn-load" onclick="loadSheetData('gth')">โหลด →</button>
+      </div>
+    </div>
+    <div class="panel" id="gth-panel-b">
+      <div class="gsc-info">
+        <strong>แนวทาง B ใช้ Google Search Console API</strong> — ดึง keyword ที่ position ตกหาย Top 10 อัตโนมัติทุกวัน
+      </div>
+      <div class="gsc-steps">
+        <div class="gsc-step"><div class="step-num">1</div><div>ไปที่ <a href="https://search.google.com/search-console" target="_blank" style="color:var(--blue)">Google Search Console</a> → เลือก Property ของ GTH</div></div>
+        <div class="gsc-step"><div class="step-num">2</div><div><strong>Performance → Search Results</strong> → Export → Google Sheets</div></div>
+        <div class="gsc-step"><div class="step-num">3</div><div>วาง Sheet URL ในช่องแนวทาง A</div></div>
+        <div class="gsc-step"><div class="step-num">4</div><div>ตั้ง Google Apps Script ให้รันทุกสัปดาห์อัตโนมัติ</div></div>
+      </div>
+      <button class="btn-sm" onclick="switchSource('gth','a')">→ ใช้แนวทาง A แทน</button>
+    </div>
+  </div>
+
+  <div class="stats-row">
+    <div class="stat-box">
+      <div class="stat-label">KW LOST ทั้งหมด</div>
+      <div class="stat-value red" id="gth-total">—</div>
+      <div class="stat-sub">หายจาก Top 10</div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-label">PRIORITY สูง</div>
+      <div class="stat-value orange" id="gth-high">—</div>
+      <div class="stat-sub">Vol ≥ 500 · ต้องแก้ด่วน</div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-label">อัปเดตล่าสุด</div>
+      <div class="stat-value green" style="font-size:16px" id="gth-updated">—</div>
+      <div class="stat-sub">วันที่โหลดข้อมูล</div>
+    </div>
+  </div>
+
+  <div class="section-header">
+    <div class="section-title">🔴 KW ที่หายจาก Top 10 — GTH</div>
+    <div class="filter-pills">
+      <div class="pill active" onclick="filterPriority('gth','all',this)">ทั้งหมด</div>
+      <div class="pill" onclick="filterPriority('gth','high',this)">🔴 Priority สูง</div>
+      <div class="pill" onclick="filterPriority('gth','med',this)">🟡 Priority กลาง</div>
+    </div>
+  </div>
+  <div class="kw-table-wrap">
+    <table class="kw-table">
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>KEYWORD</th>
+          <th>POSITION ก่อน</th>
+          <th>สถานะ</th>
+          <th>VOL</th>
+          <th>URL</th>
+          <th>PRIORITY</th>
+          <th>วันที่ตรวจพบ</th>
+        </tr>
+      </thead>
+      <tbody id="gth-tbody">
+        <tr><td colspan="8"><div class="empty-table"><div class="icon">📋</div>โหลด Sheet หรือวางข้อมูลเพื่อเริ่มต้น</div></td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Paste Modal -->
+<div class="modal-overlay" id="pasteModal">
+  <div class="modal">
+    <h3>📋 วางข้อมูล KW Lost</h3>
+    <p>วางข้อมูลจาก Ahrefs Export (CSV) หรือ Google Sheets — format: keyword, position_before, volume, url (คั่นด้วย tab หรือ comma)</p>
+    <select id="paste-target" style="width:100%;padding:8px;border:1.5px solid var(--gray-border);border-radius:8px;font-size:13px;margin-bottom:10px;outline:none">
+      <option value="twa">Tradewithauntie (TWA)</option>
+      <option value="gth">Gotradehere (GTH)</option>
+    </select>
+    <textarea id="paste-data" placeholder="keyword&#9;position_before&#9;volume&#9;url&#10;stop loss คือ&#9;8&#9;900&#9;/stop-loss/&#10;margin call คือ&#9;6&#9;3000&#9;/margin-call/"></textarea>
+    <div class="modal-row">
+      <button class="btn-cancel" onclick="closePasteModal()">ยกเลิก</button>
+      <button class="btn-confirm" onclick="processPaste()">นำเข้าข้อมูล</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  // ─── State ───
+  const data = { twa: [], gth: [] };
+  const priorityFilter = { twa: 'all', gth: 'all' };
+
+  // ─── Nav ───
+  function switchMedia(m) {
+    document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+    document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+    event.currentTarget.classList.add('active');
+    document.getElementById('page-' + m).classList.add('active');
+  }
+
+  function switchSource(media, src) {
+    const card = document.getElementById('page-' + media).querySelector('.source-card');
+    card.querySelectorAll('.source-tab').forEach((t, i) => t.classList.toggle('active', (i===0 && src==='a') || (i===1 && src==='b')));
+    card.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+    document.getElementById(media + '-panel-' + src).classList.add('active');
+  }
+
+  // ─── Load Sheet via JSONP ───
+  function loadSheetData(media) {
+    const url = document.getElementById(media + '-sheet-url').value.trim();
+    const match = url.match(/\/d\/([\w-]+)/);
+    if (!match) { alert('URL ไม่ถูกต้อง'); return; }
+    const id = match[1];
+    const cb = 'cb_' + Date.now();
+    const script = document.createElement('script');
+    script.src = `https://docs.google.com/spreadsheets/d/${id}/gviz/tq?tqx=out:json&callback=${cb}`;
+    const t = setTimeout(() => { delete window[cb]; script.remove(); alert('โหลดไม่สำเร็จ — ตรวจสอบว่า Sheet เป็นสาธารณะ'); }, 10000);
+    window[cb] = function(raw) {
+      clearTimeout(t); delete window[cb]; script.remove();
+      try {
+        const cols = raw.table.cols.map(c => (c.label||'').toLowerCase());
+        const rows = raw.table.rows.filter(r => r && r.c).map(r => {
+          const obj = {};
+          cols.forEach((col, i) => { const cell = r.c[i]; obj[col] = cell && cell.v != null ? String(cell.v) : ''; });
+          return obj;
+        }).filter(r => Object.values(r).some(v => v));
+
+        // Map columns flexibly
+        const mapped = rows.map(r => ({
+          keyword: r['keyword'] || r['query'] || r['キーワード'] || r['kw'] || Object.values(r)[0] || '',
+          position_before: parseFloat(r['position'] || r['pos'] || r['position_before'] || r['prev position'] || 0),
+          volume: parseInt(r['volume'] || r['vol'] || r['search volume'] || 0),
+          url: r['url'] || r['page'] || r['landing page'] || '',
+          date: new Date().toLocaleDateString('th-TH')
+        })).filter(r => r.keyword);
+
+        data[media] = mapped;
+        renderTable(media);
+        updateStats(media);
+      } catch(e) { alert('อ่านข้อมูลไม่สำเร็จ'); }
+    };
+    document.head.appendChild(script);
+  }
+
+  // ─── Paste Modal ───
+  function openPasteModal() {
+    document.getElementById('pasteModal').classList.add('open');
+    // Set default to active media
+    const activeTab = document.querySelector('.nav-tab.active');
+    if (activeTab) {
+      document.getElementById('paste-target').value = activeTab.classList.contains('twa') ? 'twa' : 'gth';
+    }
+  }
+  function closePasteModal() { document.getElementById('pasteModal').classList.remove('open'); }
+  document.getElementById('pasteModal').addEventListener('click', e => { if(e.target===e.currentTarget) closePasteModal(); });
+
+  function processPaste() {
+    const media = document.getElementById('paste-target').value;
+    const raw = document.getElementById('paste-data').value.trim();
+    if (!raw) { alert('ยังไม่ได้วางข้อมูล'); return; }
+
+    const lines = raw.split('\n').filter(l => l.trim());
+    const rows = [];
+    lines.forEach(line => {
+      const parts = line.includes('\t') ? line.split('\t') : line.split(',');
+      if (parts.length < 1) return;
+      const keyword = (parts[0] || '').trim();
+      if (!keyword || keyword.toLowerCase() === 'keyword' || keyword.toLowerCase() === 'query') return;
+      const pos = parseFloat(parts[1]) || 0;
+      const vol = parseInt(parts[2]) || 0;
+      const url = (parts[3] || '').trim();
+      rows.push({ keyword, position_before: pos, volume: vol, url, date: new Date().toLocaleDateString('th-TH') });
+    });
+
+    if (!rows.length) { alert('ไม่พบข้อมูลที่ถูกต้อง'); return; }
+    data[media] = rows;
+    renderTable(media);
+    updateStats(media);
+    closePasteModal();
+    document.getElementById('paste-data').value = '';
+
+    // Switch to that media's page
+    document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+    document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+    document.querySelector('.nav-tab.' + media).classList.add('active');
+    document.getElementById('page-' + media).classList.add('active');
+  }
+
+  // ─── Priority ───
+  function getPriority(row) {
+    if (row.volume >= 500) return 'high';
+    if (row.volume >= 100) return 'med';
+    return 'low';
+  }
+
+  function filterPriority(media, level, el) {
+    priorityFilter[media] = level;
+    el.closest('.filter-pills').querySelectorAll('.pill').forEach(p => p.classList.remove('active'));
+    el.classList.add('active');
+    renderTable(media);
+  }
+
+  // ─── Render ───
+  function renderTable(media) {
+    const tbody = document.getElementById(media + '-tbody');
+    let rows = data[media];
+    if (!rows.length) {
+      tbody.innerHTML = `<tr><td colspan="8"><div class="empty-table"><div class="icon">✅</div>ไม่พบ KW Lost ในขณะนี้</div></td></tr>`;
+      return;
+    }
+
+    const f = priorityFilter[media];
+    if (f !== 'all') rows = rows.filter(r => getPriority(r) === f);
+
+    if (!rows.length) {
+      tbody.innerHTML = `<tr><td colspan="8"><div class="empty-table"><div class="icon">🔍</div>ไม่มี KW ใน Priority นี้</div></td></tr>`;
+      return;
+    }
+
+    // Sort by volume desc
+    rows = [...rows].sort((a, b) => b.volume - a.volume);
+
+    tbody.innerHTML = rows.map((r, i) => {
+      const priority = getPriority(r);
+      const priorityHtml = priority === 'high'
+        ? '<span class="priority-high">🔴 สูง</span>'
+        : priority === 'med'
+        ? '<span class="priority-med">🟡 กลาง</span>'
+        : '<span style="color:var(--gray);font-size:11px">⚪ ต่ำ</span>';
+      const pos = r.position_before > 0 ? r.position_before : '?';
+      return `
+        <tr>
+          <td style="color:var(--gray);font-size:12px">${i+1}</td>
+          <td><span class="kw-name">${r.keyword}</span></td>
+          <td><span class="pos-before">#${pos}</span></td>
+          <td><span class="lost-badge">❌ หายจาก Top10</span></td>
+          <td style="font-weight:600">${r.volume ? r.volume.toLocaleString() : '—'}</td>
+          <td><span class="url-cell" title="${r.url}">${r.url || '—'}</span></td>
+          <td>${priorityHtml}</td>
+          <td class="date-cell">${r.date}</td>
+        </tr>`;
+    }).join('');
+  }
+
+  function updateStats(media) {
+    const rows = data[media];
+    const total = rows.length;
+    const high = rows.filter(r => getPriority(r) === 'high').length;
+    const now = new Date().toLocaleDateString('th-TH', { day:'numeric', month:'short' });
+    document.getElementById(media + '-total').textContent = total;
+    document.getElementById(media + '-high').textContent = high;
+    document.getElementById(media + '-updated').textContent = now;
+    document.getElementById(media + '-count').textContent = total;
+    document.getElementById('last-updated').textContent = 'อัปเดต ' + now;
+  }
+</script>
+</body>
+</html>

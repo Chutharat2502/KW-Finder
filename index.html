@@ -1,0 +1,459 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>KW Finder — Multi Media</title>
+  <style>
+    :root {
+      --blue: #2563eb; --blue-light: #eff6ff; --blue-dark: #1d4ed8;
+      --green: #16a34a; --green-bg: #f0fdf4;
+      --yellow: #ca8a04; --yellow-bg: #fefce8;
+      --red: #dc2626; --red-bg: #fef2f2;
+      --gray: #6b7280; --gray-light: #f3f4f6; --gray-border: #e5e7eb;
+      --text: #111827; --text-soft: #374151;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #f9fafb; color: var(--text); height: 100vh; display: flex; flex-direction: column; }
+
+    /* Header */
+    .header { background: white; border-bottom: 1px solid var(--gray-border); padding: 10px 16px; display: flex; align-items: center; gap: 10px; flex-shrink: 0; flex-wrap: wrap; }
+    .logo { background: var(--blue); color: white; font-weight: 700; font-size: 12px; padding: 5px 10px; border-radius: 7px; }
+    .header-title { font-weight: 600; font-size: 14px; }
+
+    /* Media tabs */
+    .media-tabs { display: flex; gap: 6px; }
+    .media-tab { font-size: 12px; padding: 5px 12px; border-radius: 20px; border: 1.5px solid var(--gray-border); background: white; cursor: pointer; font-weight: 500; color: var(--text-soft); transition: all 0.15s; white-space: nowrap; }
+    .media-tab:hover { border-color: var(--blue); color: var(--blue); }
+    .media-tab.active { background: var(--blue); color: white; border-color: var(--blue); }
+    .media-tab .dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-right: 5px; background: currentColor; opacity: 0.4; }
+    .media-tab.loaded .dot { opacity: 1; }
+
+    /* Add sheet */
+    .add-sheet-btn { font-size: 12px; padding: 5px 12px; border-radius: 20px; border: 1.5px dashed var(--gray-border); background: white; cursor: pointer; color: var(--gray); white-space: nowrap; }
+    .add-sheet-btn:hover { border-color: var(--blue); color: var(--blue); }
+
+    /* Modal */
+    .modal-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.4); z-index: 100; align-items: center; justify-content: center; }
+    .modal-overlay.open { display: flex; }
+    .modal { background: white; border-radius: 12px; padding: 24px; width: 440px; max-width: 90vw; box-shadow: 0 20px 60px rgba(0,0,0,0.2); }
+    .modal h3 { font-size: 16px; font-weight: 700; margin-bottom: 16px; }
+    .modal label { font-size: 12px; font-weight: 600; color: var(--gray); display: block; margin-bottom: 6px; }
+    .modal input { width: 100%; padding: 9px 12px; border: 1.5px solid var(--gray-border); border-radius: 8px; font-size: 13px; outline: none; margin-bottom: 12px; }
+    .modal input:focus { border-color: var(--blue); }
+    .modal-row { display: flex; gap: 8px; }
+    .modal-row input { margin-bottom: 0; }
+    .btn-primary { background: var(--blue); color: white; border: none; padding: 9px 18px; border-radius: 8px; font-size: 13px; font-weight: 600; cursor: pointer; }
+    .btn-secondary { background: var(--gray-light); color: var(--text-soft); border: none; padding: 9px 18px; border-radius: 8px; font-size: 13px; cursor: pointer; }
+
+    /* Main */
+    .main { display: flex; flex: 1; overflow: hidden; }
+
+    /* Left */
+    .left { width: 300px; min-width: 300px; background: white; border-right: 1px solid var(--gray-border); display: flex; flex-direction: column; }
+    .left-top { padding: 12px; border-bottom: 1px solid var(--gray-border); display: flex; flex-direction: column; gap: 8px; }
+    .section-label { font-size: 10px; font-weight: 700; letter-spacing: 0.1em; color: var(--gray); }
+    .search-wrap { display: flex; align-items: center; gap: 8px; border: 1.5px solid var(--gray-border); border-radius: 8px; padding: 7px 10px; background: var(--gray-light); }
+    .search-wrap:focus-within { background: white; border-color: var(--blue); }
+    .search-wrap input { border: none; background: transparent; outline: none; font-size: 13px; flex: 1; color: var(--text); }
+    .filter-row { display: flex; gap: 5px; flex-wrap: wrap; }
+    .filter-btn { font-size: 11px; padding: 3px 9px; border-radius: 20px; border: 1px solid var(--gray-border); background: white; cursor: pointer; color: var(--text-soft); }
+    .filter-btn.active { background: var(--blue); color: white; border-color: var(--blue); }
+
+    /* Results */
+    .results-list { flex: 1; overflow-y: auto; }
+    .result-count { font-size: 11px; color: var(--gray); padding: 8px 12px 4px; }
+    .result-item { padding: 10px 12px; border-bottom: 1px solid var(--gray-border); cursor: pointer; transition: background 0.1s; }
+    .result-item:hover { background: var(--blue-light); }
+    .result-item.active { background: var(--blue-light); border-left: 3px solid var(--blue); }
+    .result-kw { font-size: 13px; font-weight: 600; margin-bottom: 4px; }
+    .result-meta { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+    .tag { font-size: 10px; padding: 2px 6px; border-radius: 4px; font-weight: 500; }
+    .tag-media { color: white; }
+    .tag-pillar { background: #ede9fe; color: #6d28d9; }
+    .tag-cluster { background: var(--gray-light); color: var(--gray); }
+
+    /* Empty */
+    .empty-state { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100%; color: var(--gray); font-size: 13px; text-align: center; padding: 24px; gap: 10px; }
+    .empty-icon { font-size: 36px; }
+
+    /* Right */
+    .right { flex: 1; overflow-y: auto; padding: 20px; }
+    .right-empty { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100%; color: var(--gray); font-size: 13px; text-align: center; gap: 10px; }
+
+    /* Detail */
+    .detail-card { background: white; border: 1px solid var(--gray-border); border-radius: 12px; overflow: hidden; max-width: 780px; }
+    .detail-header { padding: 18px 20px; border-bottom: 1px solid var(--gray-border); display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+    .detail-kw { font-size: 18px; font-weight: 700; }
+    .detail-tags { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
+    .metrics-row { display: grid; grid-template-columns: repeat(4, 1fr); border-bottom: 1px solid var(--gray-border); }
+    .metric-box { padding: 14px 16px; border-right: 1px solid var(--gray-border); }
+    .metric-box:last-child { border-right: none; }
+    .metric-label { font-size: 10px; font-weight: 700; letter-spacing: 0.08em; color: var(--gray); margin-bottom: 3px; }
+    .metric-value { font-size: 18px; font-weight: 700; }
+    .metric-sub { font-size: 11px; color: var(--gray); margin-top: 1px; }
+    .detail-section { padding: 16px 20px; border-bottom: 1px solid var(--gray-border); }
+    .detail-section:last-child { border-bottom: none; }
+    .detail-section-title { font-size: 10px; font-weight: 700; letter-spacing: 0.08em; color: var(--gray); margin-bottom: 10px; }
+    .kw-pills { display: flex; flex-wrap: wrap; gap: 7px; }
+    .kw-pill { background: var(--gray-light); color: var(--text-soft); font-size: 12px; padding: 5px 11px; border-radius: 20px; font-weight: 500; }
+    .paa-box { background: var(--blue-light); border-left: 3px solid var(--blue); padding: 10px 14px; border-radius: 0 8px 8px 0; font-size: 13px; font-weight: 500; }
+    .internal-link-box { background: var(--gray-light); border-radius: 8px; padding: 10px 14px; font-size: 12px; color: var(--text-soft); line-height: 1.6; }
+    .verdict-badge { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 600; padding: 5px 11px; border-radius: 20px; }
+    .verdict-green { background: var(--green-bg); color: var(--green); }
+    .verdict-yellow { background: var(--yellow-bg); color: var(--yellow); }
+    .verdict-red { background: var(--red-bg); color: var(--red); }
+    .verdict-gray { background: var(--gray-light); color: var(--gray); }
+
+    /* Media color dots */
+    .media-color-0 { background: #2563eb; }
+    .media-color-1 { background: #16a34a; }
+    .media-color-2 { background: #9333ea; }
+    .media-color-3 { background: #ea580c; }
+    .media-color-4 { background: #0891b2; }
+  </style>
+</head>
+<body>
+
+<!-- Header -->
+<div class="header">
+  <div class="logo">📊</div>
+  <span class="header-title">KW Finder</span>
+
+  <div class="media-tabs" id="mediaTabs">
+    <!-- tabs injected by JS -->
+  </div>
+
+  <button class="add-sheet-btn" onclick="openModal()">+ เพิ่มสื่อ</button>
+  <span style="font-size:12px;color:var(--gray);margin-left:auto" id="totalCount"></span>
+</div>
+
+<!-- Add Sheet Modal -->
+<div class="modal-overlay" id="modalOverlay">
+  <div class="modal">
+    <h3>➕ เพิ่มสื่อใหม่</h3>
+    <label>ชื่อสื่อ (เช่น Traderbobo)</label>
+    <input type="text" id="modalName" placeholder="ชื่อสื่อ">
+    <label>Google Sheets URL</label>
+    <input type="text" id="modalUrl" placeholder="https://docs.google.com/spreadsheets/d/...">
+    <div class="modal-row" style="margin-top:4px">
+      <button class="btn-secondary" onclick="closeModal()">ยกเลิก</button>
+      <button class="btn-primary" onclick="addMedia()">โหลด Sheet</button>
+    </div>
+  </div>
+</div>
+
+<!-- Main -->
+<div class="main">
+  <div class="left">
+    <div class="left-top">
+      <div class="section-label">SEARCH KEYWORD</div>
+      <div class="search-wrap">
+        <span style="color:var(--gray)">🔍</span>
+        <input type="text" id="keyword" placeholder="e.g. stop loss, margin, leverage" oninput="filterData()">
+      </div>
+      <div class="filter-row" id="pillarFilters"></div>
+    </div>
+    <div class="results-list" id="resultsList">
+      <div class="empty-state">
+        <div class="empty-icon">📋</div>
+        <div>กด <strong>"+ เพิ่มสื่อ"</strong> แล้ววาง<br>Google Sheets URL เพื่อเริ่มต้น</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="right" id="rightPanel">
+    <div class="right-empty">
+      <div style="font-size:36px">👆</div>
+      <div>เลือก Keyword จากซ้ายเพื่อดูรายละเอียด</div>
+    </div>
+  </div>
+</div>
+
+<script>
+  // ─── State ───
+  const mediaList = []; // { name, color, data[] }
+  let allData = []; // { ...row, _media, _mediaColor }
+  let filteredData = [];
+  let selectedRow = null;
+  let activePillar = 'ทั้งหมด';
+  let activeMedia = 'ทั้งหมด';
+
+  const COLORS = ['#2563eb','#16a34a','#9333ea','#ea580c','#0891b2'];
+
+  // ─── Modal ───
+  function openModal() {
+    document.getElementById('modalOverlay').classList.add('open');
+    document.getElementById('modalName').focus();
+  }
+  function closeModal() {
+    document.getElementById('modalOverlay').classList.remove('open');
+    document.getElementById('modalName').value = '';
+    document.getElementById('modalUrl').value = '';
+  }
+  document.getElementById('modalOverlay').addEventListener('click', e => {
+    if (e.target === e.currentTarget) closeModal();
+  });
+
+  function addMedia() {
+    const name = document.getElementById('modalName').value.trim();
+    const url = document.getElementById('modalUrl').value.trim();
+    if (!name) { alert('กรุณาใส่ชื่อสื่อ'); return; }
+    if (!url) { alert('กรุณาใส่ Google Sheets URL'); return; }
+    const id = extractSheetId(url);
+    if (!id) { alert('URL ไม่ถูกต้อง'); return; }
+    closeModal();
+    loadSheetData(name, id);
+  }
+
+  function extractSheetId(url) {
+    const m = url.match(/\/d\/([\w-]+)/);
+    return m ? m[1] : null;
+  }
+
+  // ─── Load Sheet ───
+  function loadSheetData(name, id) {
+    const color = COLORS[mediaList.length % COLORS.length];
+    const mediaEntry = { name, color, data: [], loaded: false };
+    mediaList.push(mediaEntry);
+    renderMediaTabs();
+
+    const cbName = 'cb_' + Date.now();
+    const script = document.createElement('script');
+    script.src = `https://docs.google.com/spreadsheets/d/${id}/gviz/tq?tqx=out:json&callback=${cbName}`;
+
+    const timeout = setTimeout(() => {
+      delete window[cbName];
+      script.remove();
+      alert(`โหลด "${name}" ไม่สำเร็จ — ตรวจสอบว่า Sheet เป็นสาธารณะ`);
+    }, 12000);
+
+    window[cbName] = function(raw) {
+      clearTimeout(timeout);
+      delete window[cbName];
+      script.remove();
+      try {
+        const rows = parseGviz(raw, name, color);
+        mediaEntry.data = rows;
+        mediaEntry.loaded = true;
+        rebuildAllData();
+        renderMediaTabs();
+      } catch(e) {
+        alert(`อ่านข้อมูล "${name}" ไม่สำเร็จ`);
+      }
+    };
+    document.head.appendChild(script);
+  }
+
+  function parseGviz(raw, mediaName, color) {
+    const cols = raw.table.cols.map(c => c.label || '');
+    return raw.table.rows
+      .filter(r => r && r.c)
+      .map(r => {
+        const obj = { _media: mediaName, _mediaColor: color };
+        cols.forEach((col, i) => {
+          const cell = r.c[i];
+          obj[col] = (cell && cell.v != null) ? String(cell.v) : '';
+        });
+        return obj;
+      })
+      .filter(obj => {
+        // หาคอลัมน์ # หรือคอลัมน์แรก
+        const firstKey = cols[0];
+        const num = obj[firstKey] || '';
+        return num && !isNaN(parseFloat(num));
+      });
+  }
+
+  function rebuildAllData() {
+    allData = mediaList.flatMap(m => m.data);
+    activePillar = 'ทั้งหมด';
+    filterData();
+    buildPillarFilters();
+    document.getElementById('totalCount').textContent =
+      allData.length ? `รวม ${allData.length} keywords` : '';
+  }
+
+  // ─── Media Tabs ───
+  function renderMediaTabs() {
+    const container = document.getElementById('mediaTabs');
+    const tabs = [
+      { label: 'ทั้งหมด', color: '#6b7280', loaded: true }
+    ].concat(mediaList.map(m => ({ label: m.name, color: m.color, loaded: m.loaded })));
+
+    container.innerHTML = tabs.map(t => `
+      <button class="media-tab ${t.label === activeMedia ? 'active' : ''} ${t.loaded ? 'loaded' : ''}"
+        onclick="setMedia('${t.label}')"
+        style="${t.label === activeMedia ? '' : `--dot-color:${t.color}`}">
+        <span class="dot" style="${t.label !== activeMedia ? `background:${t.color}` : ''}"></span>
+        ${t.label}${!t.loaded && t.label !== 'ทั้งหมด' ? ' ⏳' : ''}
+      </button>`).join('');
+  }
+
+  function setMedia(name) {
+    activeMedia = name;
+    activePillar = 'ทั้งหมด';
+    renderMediaTabs();
+    buildPillarFilters();
+    filterData();
+  }
+
+  // ─── Pillar Filters ───
+  function buildPillarFilters() {
+    const source = activeMedia === 'ทั้งหมด' ? allData : allData.filter(r => r._media === activeMedia);
+    const pillars = ['ทั้งหมด', ...new Set(source.map(r => r['Pillar']).filter(Boolean))];
+    const container = document.getElementById('pillarFilters');
+    container.innerHTML = pillars.map(p =>
+      `<button class="filter-btn ${p === activePillar ? 'active' : ''}" onclick="setPillar('${p}')">${p}</button>`
+    ).join('');
+  }
+
+  function setPillar(p) {
+    activePillar = p;
+    buildPillarFilters();
+    filterData();
+  }
+
+  // ─── Filter & Render List ───
+  function filterData() {
+    const kw = document.getElementById('keyword').value.toLowerCase();
+    filteredData = allData.filter(row => {
+      const matchMedia = activeMedia === 'ทั้งหมด' || row._media === activeMedia;
+      const matchPillar = activePillar === 'ทั้งหมด' || row['Pillar'] === activePillar;
+      const matchKw = !kw || Object.values(row).some(v => String(v).toLowerCase().includes(kw));
+      return matchMedia && matchPillar && matchKw;
+    });
+    renderList();
+  }
+
+  function getPrimaryKw(row) {
+    return row['Primary KW'] || row['Primary KW '] || '';
+  }
+
+  function getVerdict(row) {
+    return row['Verdict'] || row['Rating'] || '';
+  }
+
+  function renderList() {
+    const container = document.getElementById('resultsList');
+    if (!allData.length) {
+      container.innerHTML = `<div class="empty-state"><div class="empty-icon">📋</div><div>กด "+ เพิ่มสื่อ" เพื่อโหลด Sheet</div></div>`;
+      return;
+    }
+    if (!filteredData.length) {
+      container.innerHTML = `<div class="empty-state"><div class="empty-icon">🔍</div><div>ไม่พบ keyword ที่ค้นหา</div></div>`;
+      return;
+    }
+    let html = `<div class="result-count">พบ ${filteredData.length} รายการ</div>`;
+    filteredData.forEach((row, i) => {
+      const isActive = selectedRow && selectedRow === row;
+      const verdict = getVerdict(row).split(' ')[0];
+      html += `
+        <div class="result-item ${isActive ? 'active' : ''}" onclick="selectRow(${i})">
+          <div class="result-kw">${getPrimaryKw(row) || '—'}</div>
+          <div class="result-meta">
+            <span class="tag tag-media" style="background:${row._mediaColor}">${row._media}</span>
+            <span class="tag tag-pillar">${row['Pillar'] || ''}</span>
+            <span style="font-size:13px">${verdict}</span>
+          </div>
+        </div>`;
+    });
+    container.innerHTML = html;
+  }
+
+  // ─── Detail ───
+  function selectRow(i) {
+    selectedRow = filteredData[i];
+    renderList();
+    renderDetail();
+  }
+
+  function verdictClass(v) {
+    if (!v) return 'verdict-gray';
+    if (v.includes('🟢')) return 'verdict-green';
+    if (v.includes('🟡')) return 'verdict-yellow';
+    if (v.includes('🔴')) return 'verdict-red';
+    return 'verdict-gray';
+  }
+
+  function renderDetail() {
+    const r = selectedRow;
+    if (!r) return;
+
+    // Support both GTH and Traderbobo column names
+    const vol = r['Vol/เดือน (Ahrefs)'] || r['Vol/เดือน'] || r['Vol'] || '—';
+    const kd = r['KD (Ahrefs)'] || r['KD'] || '—';
+    const cpc = r['CPC (฿¢)'] || r['CPC'] || '—';
+    const tp = r['Traffic Potential'] || r['TP'] || '—';
+    const verdict = getVerdict(r);
+    const sec1 = r['Secondary KW 1'] || r['Secondary KW (2-3 คำ)'] || '';
+    const sec2 = r['Secondary KW 2'] || r['Secondary KW (Longtail)'] || '';
+    const sec3 = r['Secondary KW 3'] || '';
+    const paa = r['PAA 1 / คำถาม'] || r['PAA 1'] || r['PAA Questions'] || '';
+    const link = r['Internal Link → Pillar'] || r['Internal Link'] || r['Internal Links'] || '—';
+    const articleType = r['Article Type'] || '';
+
+    document.getElementById('rightPanel').innerHTML = `
+      <div class="detail-card">
+        <div class="detail-header">
+          <div>
+            <div class="detail-kw">${getPrimaryKw(r) || '—'}</div>
+            <div class="detail-tags">
+              <span class="tag tag-media" style="background:${r._mediaColor};color:white">${r._media}</span>
+              <span class="tag tag-pillar">${r['Pillar'] || ''}</span>
+              <span class="tag" style="background:var(--gray-light);color:var(--gray)">${r['Cluster'] || ''}</span>
+              ${articleType ? `<span class="tag" style="background:#dbeafe;color:#1d4ed8">${articleType}</span>` : ''}
+            </div>
+          </div>
+          <div class="verdict-badge ${verdictClass(verdict)}">${verdict || 'ไม่มีข้อมูล'}</div>
+        </div>
+
+        <div class="metrics-row">
+          <div class="metric-box">
+            <div class="metric-label">VOL / เดือน</div>
+            <div class="metric-value">${vol}</div>
+            <div class="metric-sub">Ahrefs · TH</div>
+          </div>
+          <div class="metric-box">
+            <div class="metric-label">KD</div>
+            <div class="metric-value">${kd}</div>
+            <div class="metric-sub">Keyword Difficulty</div>
+          </div>
+          <div class="metric-box">
+            <div class="metric-label">CPC</div>
+            <div class="metric-value">${cpc}</div>
+            <div class="metric-sub">Cost per Click</div>
+          </div>
+          <div class="metric-box">
+            <div class="metric-label">TRAFFIC POTENTIAL</div>
+            <div class="metric-value">${tp}</div>
+            <div class="metric-sub">Ahrefs TP</div>
+          </div>
+        </div>
+
+        <div class="detail-section">
+          <div class="detail-section-title">SECONDARY KEYWORDS</div>
+          <div class="kw-pills">
+            ${[sec1, sec2, sec3].filter(Boolean).map(k => `<span class="kw-pill">${k}</span>`).join('')
+              || '<span style="color:var(--gray);font-size:13px">—</span>'}
+          </div>
+        </div>
+
+        <div class="detail-section">
+          <div class="detail-section-title">PAA — PEOPLE ALSO ASK</div>
+          ${paa ? `<div class="paa-box">❓ ${paa}</div>`
+               : '<span style="color:var(--gray);font-size:13px">—</span>'}
+        </div>
+
+        <div class="detail-section">
+          <div class="detail-section-title">INTERNAL LINK</div>
+          <div class="internal-link-box">${link}</div>
+        </div>
+      </div>`;
+  }
+
+  // Init tabs
+  renderMediaTabs();
+</script>
+</body>
+</html>
